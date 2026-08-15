@@ -10,12 +10,12 @@
 #   docker build -t graphify .       # Docker
 #   podman build -t graphify .       # Podman
 #
-# Index a codebase:
-#   docker run --rm -v "$(pwd):/src:ro" -v "$(pwd)/graphify-out:/data" graphify \
-#       build /src --output /data/graph.json
+# Code-only index (no API key needed):
+#   docker run --rm -v "$(pwd):/src:ro" -v "$(pwd)/graphify-out:/data/graphify-out" graphify \
+#       extract /src --code-only --output /data
 #
 # Run MCP HTTP server:
-#   docker run -p 8080:8080 -v "$(pwd)/graphify-out:/data" \
+#   docker run -p 8080:8080 -v "$(pwd)/graphify-out:/data:ro" \
 #       -e GRAPHIFY_API_KEY="$SECRET" --entrypoint graphify-mcp graphify \
 #       /data/graph.json --transport http --host 0.0.0.0
 #

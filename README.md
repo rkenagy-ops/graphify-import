@@ -505,8 +505,13 @@ GRAPHIFY_API_KEY=secret make up
 # Pull the pre-built image
 docker compose pull        # or: podman compose pull
 
-# Index a codebase
-docker compose run --rm graphify build /src
+# Code-only index (no API key needed)
+docker compose --profile cli run --rm graphify extract /src --code-only --output /data
+
+# Full semantic index (pass your LLM key)
+docker compose --profile cli run --rm \
+  -e ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
+  graphify extract /src --backend claude --output /data
 
 # Start the MCP HTTP server
 GRAPHIFY_API_KEY=secret docker compose up mcp
@@ -515,12 +520,12 @@ GRAPHIFY_API_KEY=secret docker compose up mcp
 **Or bare `docker` / `podman` (no compose):**
 
 ```bash
-# Index
+# Code-only index
 docker run --rm \
   -v "$(pwd):/src:ro" \
-  -v "$(pwd)/graphify-out:/data" \
+  -v "$(pwd)/graphify-out:/data/graphify-out" \
   ghcr.io/graphify-labs/graphify:latest \
-  build /src --output /data/graph.json
+  extract /src --code-only --output /data
 
 # Serve
 docker run -p 8080:8080 \

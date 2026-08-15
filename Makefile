@@ -29,14 +29,17 @@ up:
 down:
 	$(COMPOSE) down
 
-## Index SRC into ./graphify-out/graph.json
-## Pulls from GHCR if image not present; falls back to local build.
+## Index SRC into ./graphify-out/graph.json (code-only, no API key needed)
+## For full semantic extraction pass your key: make index ANTHROPIC_API_KEY=sk-...
 ## Usage: make index  OR  make index SRC=/path/to/project
 index:
 	$(COMPOSE) --profile cli pull graphify 2>/dev/null || $(COMPOSE) --profile cli build graphify
 	$(COMPOSE) --profile cli run --rm \
 		-v "$(SRC):/src:ro" \
-		graphify build /src --output /data/graph.json
+		$(if $(ANTHROPIC_API_KEY),-e ANTHROPIC_API_KEY=$(ANTHROPIC_API_KEY)) \
+		$(if $(OPENAI_API_KEY),-e OPENAI_API_KEY=$(OPENAI_API_KEY)) \
+		$(if $(GEMINI_API_KEY),-e GEMINI_API_KEY=$(GEMINI_API_KEY)) \
+		graphify extract /src --code-only --output /data
 
 ## Tail MCP server logs
 logs:
