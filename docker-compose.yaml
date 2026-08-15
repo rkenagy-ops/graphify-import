@@ -1,0 +1,83 @@
+# docker-compose.yaml — run graphify without a local Python install (issue #1)
+# Works with both `docker compose` and `podman compose`.
+# Use the Makefile targets for convenience: `make build`, `make index`, `make up`.
+#
+# Quick start
+# -----------
+# 1. Build the image once:
+#      make build                          # or: docker compose build
+#
+# 2. Index a codebase:
+#      make index                          # indexes the current directory
+#      make index SRC=/path/to/project    # indexes a different directory
+#
+# 3. Start the MCP HTTP server:
+#      GRAPHIFY_API_KEY=secret make up    # or: docker compose up mcp
+#
+# 4. Point your AI assistant at http://localhost:8080/mcp with the same key.
+#
+# Environment variables
+# ---------------------
+# GRAPHIFY_API_KEY  — Bearer token for the HTTP server (required for `mcp` service)
+# GRAPHIFY_PORT     — override the host-side port (default: 8080)
+#
+# SELinux note (RHEL / Fedora / CoreOS)
+# --------------------------------------
+# If volume mounts fail with "permission denied", append :Z to each volume path:
+#   ./graphify-out:/data:Z,ro
+#   ./:/src:ro,Z
+
+services:
+  # ---------------------------------------------------------------------------
+  # graphify CLI — index a codebase, run queries, explain nodes, etc.
+  # /src is your project (read-only); output lands in ./graphify-out/graph.json.
+  #
+  # Examples:
+  #   docker compose run --rm graphify build /src
+  #   docker compose run --rm graphify query "who calls authenticate?"
+  #   docker compose run --rm graphify explain "APIRouter"
+  #   docker compose run --rm graphify path "FastAPI" "ModelField"
+  #
+  # user: "0" — run as root inside the container so the host-user-owned files
+  # on the bind-mount are readable under podman rootless user-namespace mapping.
+  # ---------------------------------------------------------------------------
+  graphify:
+    build: .
+    user: "0"
+    volumes:
+      - ./graphify-out:/data
+      - ./:/src:ro
+    profiles:
+      - cli
+
+  # ---------------------------------------------------------------------------
+  # MCP HTTP server — expose a pre-built graph.json to your AI assistant.
+  # Requires ./graphify-out/graph.json to exist (build it with the service above).
+  # ---------------------------------------------------------------------------
+  mcp:
+    build: .
+    entrypoint: ["graphify-mcp"]
+    command:
+      - /data/graph.json
+      - --transport
+      - http
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8080"
+    ports:
+      - "${GRAPHIFY_PORT:-8080}:8080"
+    environment:
+      GRAPHIFY_API_KEY: ${GRAPHIFY_API_KEY:-}
+    volumes:
+      - ./graphify-out:/data:ro
+    restart: unless-stopped
+    healthcheck:
+      # TCP socket check — works regardless of HTTP response code or SSE framing.
+      test:
+        - "CMD-SHELL"
+        - "python -c \"import socket; socket.create_connection(('localhost', 8080), timeout=2).close()\""
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

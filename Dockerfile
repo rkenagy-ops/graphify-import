@@ -1,8 +1,23 @@
-# graphify MCP server as a shared HTTP service (issue #1143).
+# graphify — general-purpose image (issue #1, #1143).
+# Works with both Docker and Podman.
 #
-# Build:  docker build -t graphify .
-# Run:    docker run -p 8080:8080 -v "$(pwd)/graphify-out:/data" graphify \
-#             /data/graph.json --transport http --host 0.0.0.0 --api-key "$SECRET"
+# Recommended: use the Makefile or compose.yaml instead of bare docker/podman commands.
+#   make build          # build the image
+#   make index          # index the current directory
+#   make up             # start the MCP HTTP server
+#
+# Manual build:
+#   docker build -t graphify .       # Docker
+#   podman build -t graphify .       # Podman
+#
+# Index a codebase:
+#   docker run --rm -v "$(pwd):/src:ro" -v "$(pwd)/graphify-out:/data" graphify \
+#       build /src --output /data/graph.json
+#
+# Run MCP HTTP server:
+#   docker run -p 8080:8080 -v "$(pwd)/graphify-out:/data" \
+#       -e GRAPHIFY_API_KEY="$SECRET" --entrypoint graphify-mcp graphify \
+#       /data/graph.json --transport http --host 0.0.0.0
 #
 # Builds from source so the image includes the Streamable HTTP transport even
 # before it lands on PyPI. The graph.json is mounted at runtime (-v), never
@@ -21,5 +36,5 @@ USER graphify
 
 EXPOSE 8080
 
-ENTRYPOINT ["python", "-m", "graphify.serve"]
-CMD ["/data/graph.json", "--transport", "http", "--host", "0.0.0.0", "--port", "8080"]
+ENTRYPOINT ["graphify"]
+CMD ["--help"]
