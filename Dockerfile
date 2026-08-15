@@ -28,7 +28,12 @@ WORKDIR /app
 COPY . /app
 
 # The [mcp] extra pulls mcp + starlette + uvicorn, which the HTTP transport needs.
-RUN pip install --no-cache-dir ".[mcp]"
+# Pin mcp<2.0.0: mcp 2.0.0 removed mcp.types.AnyUrl which graphify.serve imports,
+# and introduced pyjwt[crypto] -> cryptography (Rust) which crashes with SIGILL on
+# some ARM64 container runtimes.  mcp 1.x avoids both issues.
+RUN pip install --no-cache-dir ".[mcp]" \
+ && pip install --no-cache-dir "mcp<2.0.0" \
+ && pip install --no-cache-dir "cryptography>=41,<42"
 
 # Run as a non-root user — the server is network-exposed.
 RUN useradd --create-home --uid 10001 graphify
