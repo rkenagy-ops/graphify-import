@@ -1,11 +1,18 @@
 # docker-compose.yaml — run graphify without a local Python install (issue #1)
 # Works with both `docker compose` and `podman compose`.
-# Use the Makefile targets for convenience: `make build`, `make index`, `make up`.
+# Use the Makefile targets for convenience: `make pull`, `make build`, `make index`, `make up`.
+#
+# Image resolution order
+# ----------------------
+# When both `image:` and `build:` are set, compose uses the local image if present
+# (pulled from GHCR or previously built), otherwise pulls from GHCR.
+# To force a local build: make build   (docker compose build)
+# To pull the latest release:  make pull   (docker compose pull)
 #
 # Quick start
 # -----------
-# 1. Build the image once:
-#      make build                          # or: docker compose build
+# 1. Pull from GHCR (no build required):
+#      make pull                          # or: docker compose pull
 #
 # 2. Index a codebase:
 #      make index                          # indexes the current directory
@@ -20,12 +27,15 @@
 # ---------------------
 # GRAPHIFY_API_KEY  — Bearer token for the HTTP server (required for `mcp` service)
 # GRAPHIFY_PORT     — override the host-side port (default: 8080)
+# GRAPHIFY_IMAGE    — override the GHCR image (default: ghcr.io/slmingol/graphify:latest)
 #
 # SELinux note (RHEL / Fedora / CoreOS)
 # --------------------------------------
 # If volume mounts fail with "permission denied", append :Z to each volume path:
 #   ./graphify-out:/data:Z,ro
 #   ./:/src:ro,Z
+
+x-image: &image ${GRAPHIFY_IMAGE:-ghcr.io/slmingol/graphify:latest}
 
 services:
   # ---------------------------------------------------------------------------
@@ -42,6 +52,7 @@ services:
   # on the bind-mount are readable under podman rootless user-namespace mapping.
   # ---------------------------------------------------------------------------
   graphify:
+    image: *image
     build: .
     user: "0"
     volumes:
@@ -55,6 +66,7 @@ services:
   # Requires ./graphify-out/graph.json to exist (build it with the service above).
   # ---------------------------------------------------------------------------
   mcp:
+    image: *image
     build: .
     entrypoint: ["graphify-mcp"]
     command:

@@ -9,14 +9,20 @@ COMPOSE  := $(RUNTIME) compose
 # Directory to index (override with: make index SRC=/path/to/project)
 SRC ?= $(CURDIR)
 
-.PHONY: build up down index logs
+.PHONY: pull build up down index logs
 
-## Build the graphify image
+## Pull the pre-built image from GHCR (fastest path — no local build needed)
+pull:
+	$(COMPOSE) pull
+
+## Build the graphify image locally from source
 build:
 	$(COMPOSE) build
 
-## Start the MCP HTTP server (set GRAPHIFY_API_KEY in your shell first)
+## Pull from GHCR if available, otherwise build locally, then start the MCP server
+## Set GRAPHIFY_API_KEY in your shell before running.
 up:
+	$(COMPOSE) pull mcp 2>/dev/null || $(COMPOSE) build mcp
 	$(COMPOSE) up mcp
 
 ## Stop the MCP HTTP server
@@ -24,8 +30,10 @@ down:
 	$(COMPOSE) down
 
 ## Index SRC into ./graphify-out/graph.json
+## Pulls from GHCR if image not present; falls back to local build.
 ## Usage: make index  OR  make index SRC=/path/to/project
 index:
+	$(COMPOSE) pull graphify 2>/dev/null || $(COMPOSE) build graphify
 	$(COMPOSE) run --rm \
 		-v "$(SRC):/src:ro" \
 		--profile cli \
