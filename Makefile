@@ -33,6 +33,7 @@ down:
 ## For full semantic extraction pass your key: make index ANTHROPIC_API_KEY=sk-...
 ## Usage: make index  OR  make index SRC=/path/to/project
 index:
+	mkdir -p ./graphify-out
 	$(COMPOSE) --profile cli pull graphify 2>/dev/null || $(COMPOSE) --profile cli build graphify
 	$(COMPOSE) --profile cli run --rm \
 		-v "$(SRC):/src:ro" \
