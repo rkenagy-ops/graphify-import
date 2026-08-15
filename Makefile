@@ -33,10 +33,9 @@ down:
 ## Pulls from GHCR if image not present; falls back to local build.
 ## Usage: make index  OR  make index SRC=/path/to/project
 index:
-	$(COMPOSE) pull graphify 2>/dev/null || $(COMPOSE) build graphify
-	$(COMPOSE) run --rm \
+	$(COMPOSE) --profile cli pull graphify 2>/dev/null || $(COMPOSE) --profile cli build graphify
+	$(COMPOSE) --profile cli run --rm \
 		-v "$(SRC):/src:ro" \
-		--profile cli \
 		graphify build /src --output /data/graph.json
 
 ## Tail MCP server logs
